@@ -1,4 +1,3 @@
-import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -77,8 +76,8 @@ export class HexaCoreMcpServer {
         resources: [
           { uri: 'hexacore://session/briefing', name: 'session-briefing', title: 'Session briefing', mimeType: 'application/json', description: 'Where work stopped (same as resume_session).' },
           ...docs.map((d) => ({
-            uri: resourceUri(d.source, d.filePath),
-            name: path.basename(d.filePath, '.md'),
+            uri: resourceUri(d.source, d.name),
+            name: d.name.replace(/\.md$/, ''),
             title: d.title,
             mimeType: 'text/markdown',
             description: `${d.source} knowledge: ${d.title}`,
@@ -94,7 +93,7 @@ export class HexaCoreMcpServer {
         const text = result.isSuccess ? JSON.stringify(result.value, null, 2) : result.error.message;
         return { contents: [{ uri, mimeType: 'application/json', text }] };
       }
-      const doc = (await this.services.ragEngine.loadKnowledgeBase()).find((d) => resourceUri(d.source, d.filePath) === uri);
+      const doc = (await this.services.ragEngine.loadKnowledgeBase()).find((d) => resourceUri(d.source, d.name) === uri);
       if (!doc) throw new Error(`Unknown resource: ${uri}`);
       return { contents: [{ uri, mimeType: 'text/markdown', text: doc.content }] };
     });
@@ -167,6 +166,6 @@ export function toCallToolResult(result: Result<unknown, Error>): CallToolResult
   return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }, ...images], structuredContent: structured };
 }
 
-function resourceUri(source: string, filePath: string): string {
-  return `hexacore://knowledge/${source}/${encodeURIComponent(path.basename(filePath))}`;
+function resourceUri(source: string, name: string): string {
+  return `hexacore://knowledge/${source}/${encodeURIComponent(name)}`;
 }

@@ -43,7 +43,7 @@ npm test
 
 ## 3. System Overview
 
-- **Governance brain** — bilingual (English/Spanish) BM25 search over the bundled rules (`docs/rules/`), the project's own rules (`.hexagen/rules/*.md`) and its ADRs (`docs/adr/`).
+- **Governance brain** — bilingual (English/Spanish) BM25 search over the bundled rules (`docs/rules/`), the project's own rules (`.hexagen/rules/*.md`, plus the folders listed in `hexacore.json` `knowledge`, e.g. `{ "knowledge": ["docs/skills"] }`, read in place with their subfolders) and its ADRs (`docs/adr/`). A listed folder that is missing or outside the workspace is reported in the search result's `configErrors`.
 - **Scaffolding** — generates slices adapted to the host project: .NET root namespace and test project, Elixir app name, Dart package, JS test runner and module resolution.
 - **Quality assurance** — runs each stack's native tools with machine-readable reporters (JSON, JUnit, TRX, go test -json…) and returns structured failures with file and line.
 - **Architecture audit** — cross-slice coupling, layer dependency direction and the 250-line limit, for all 11 stacks.

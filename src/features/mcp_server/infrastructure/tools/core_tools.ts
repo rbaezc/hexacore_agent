@@ -60,7 +60,7 @@ export function coreTools(s: HexaCoreServices): ToolDefinition[] {
       name: 'search_knowledge_base',
       title: 'Search architecture rules',
       description:
-        'BM25 search (English/Spanish) over HexaCore rules, the project rules in .hexagen/rules/ and the ADRs in docs/adr/. Use before designing or changing code to respect conventions.',
+        'BM25 search (English/Spanish) over HexaCore rules, the project rules (.hexagen/rules/ and the folders listed in hexacore.json knowledge) and the ADRs in docs/adr/. Use before designing or changing code to respect conventions.',
       schema: () =>
         z.object({
           query: z.string().min(2).describe('What you need to know, e.g. "repository layer rules for go"'),
