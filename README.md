@@ -177,7 +177,7 @@ npx tsx src/cli/hexacore_cli.ts arch src --strict   # self-audit, warnings fail 
 - `.hexagen/state.json` — plans, ADR index, QA history, handoffs (commit it to share with your team).
 - `.hexagen/checkpoints/` — rollback journals (add to `.gitignore`).
 - `.hexagen/telemetry.log` — JSONL spans (add to `.gitignore`).
-- `.hexagen/rules/*.md` — your own rules; they rank above the bundled ones.
+- `.hexagen/rules/*.md` — your own rules; they rank above the bundled ones. Rules you already keep elsewhere (e.g. `docs/skills/`) are searched in place when `hexacore.json` lists their folders: `{ "knowledge": ["docs/skills"] }`.
 - `.hexagen/skills/*.md` and `.hexagen/learning.json` — learned lessons and their track record (commit them to share what the project has learned).
 - `.claude/skills/hexacore-*/` — lessons exported as Claude Code skills, when you ask for them.
 - `.claude/agents/hexacore-*.md` — the dev, qa and e2e roles as Claude Code subagents, when you export them (commit them to share the roles).

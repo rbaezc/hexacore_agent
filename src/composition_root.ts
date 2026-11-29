@@ -131,7 +131,10 @@ export function createHexaCore(options: HexaCoreOptions = {}): HexaCoreServices 
   });
   const ragEngine = new RagSearchEngine(
     fileSystem,
-    () => [...RagSearchEngine.workspaceRoots(workspace), ...(library ? [{ dir: library.finder.skillsDir(), source: 'lesson' as const }] : [])],
+    async () => {
+      const own = await RagSearchEngine.workspaceRoots(workspace, fileSystem);
+      return { ...own, roots: [...own.roots, ...(library ? [{ dir: library.finder.skillsDir(), source: 'lesson' as const }] : [])] };
+    },
     { boostProvider: () => learning.documentBoost() }
   );
   const scaffolding = new ScaffoldingService(fileSystem, workspace, journal);

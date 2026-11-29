@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.8.0] - 2026-11-29
+
+### Added
+
+- **Project rule folders** (ADR 5): `hexacore.json` `knowledge` lists folders of markdown rules the project already keeps, e.g. `{ "knowledge": ["docs/skills"] }`. `search_knowledge_base` reads them in place, subfolders included, ranked as project rules next to `.hexagen/rules/`, so nothing is copied and nothing drifts. A folder that is missing or outside the workspace, or an invalid entry, is reported in `configErrors`.
+
+### Changed
+
+- Knowledge documents are named by their path inside their folder (`stacks/go.md`, `sigtqroo-persistence/SKILL.md`), in search results and in MCP resource URIs, so files with the same name in different folders stay distinct.
+
 ## [3.7.1] - 2026-11-27
 
 ### Fixed
