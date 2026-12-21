@@ -1,0 +1,13 @@
+# Store and check out every text file with LF, on Windows too, so line endings never show up as changes.
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.gif binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.onnx binary
+*.bin binary
