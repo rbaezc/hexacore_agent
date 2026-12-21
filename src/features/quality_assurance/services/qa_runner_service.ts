@@ -6,6 +6,7 @@ import { Result, ok, fail } from '../../../shared/domain/result.js';
 import { ParsedReport, QACheck, QARunnerOptions, QAResult, UiCheckPort } from '../domain/qa_types.js';
 import { attachImages } from '../../../shared/domain/attachments.js';
 import { CheckCatalog, CheckInvocation, Executable } from './check_catalog.js';
+import { NO_IAC_FOUND } from './security_check.js';
 import { heuristicParse, parseDiagnostics } from './parsers/text_reporters.js';
 import { firstLine, tail } from './parsers/report_utils.js';
 
@@ -52,7 +53,8 @@ export class QARunnerService {
       const command = used ? [used.cmd, ...used.args].join(' ') : planned.invocation.candidates[0].cmd;
 
       if (execution.failureKind === 'not_found') {
-        return ok(this.skipped(options, check, `'${planned.invocation.candidates.map((c) => c.cmd).join("' / '")}' is not installed or not on PATH.`, command));
+        const hint = planned.invocation.installHint ? ` ${planned.invocation.installHint}` : '';
+        return ok(this.skipped(options, check, `'${planned.invocation.candidates.map((c) => c.cmd).join("' / '")}' is not installed or not on PATH.${hint}`, command));
       }
       if (execution.failureKind && execution.failureKind !== 'exit_code') {
         return fail(new Error(`QA ${check} could not run (${execution.failureKind}): ${firstLine(execution.stderr) || 'no output'}`));
@@ -67,6 +69,8 @@ export class QARunnerService {
 
       const reportContents = await this.readReports(planned.invocation);
       const report = this.toReport(check, planned.invocation, output, reportContents);
+      // A scanner that found nothing to audit has proven nothing: report it as skipped, not passed.
+      if (check === 'security' && execution.success && report.total === 0) return ok(this.skipped(options, check, NO_IAC_FOUND, command));
       return ok(this.finalize(options, check, command, execution, report));
     } catch (error: any) {
       return fail(new Error(`QA ${check} execution failed: ${error.message}`));

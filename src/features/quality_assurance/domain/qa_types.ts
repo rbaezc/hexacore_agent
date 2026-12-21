@@ -2,9 +2,11 @@ import { Result } from '../../../shared/domain/result.js';
 import { AttachedImage } from '../../../shared/domain/attachments.js';
 import { SupportedStack } from '../../../shared/domain/stack.js';
 
-export type QACheck = 'test' | 'typecheck' | 'lint' | 'build' | 'ui';
+export type QACheck = 'test' | 'typecheck' | 'lint' | 'build' | 'ui' | 'security';
 
-/** Checks that run the stack's own toolchain ('ui' audits pages instead, see UiCheckPort). */
+export const QA_CHECKS = ['test', 'typecheck', 'lint', 'build', 'ui', 'security'] as const satisfies readonly QACheck[];
+
+/** Checks that run the stack's own toolchain ('ui' audits pages, 'security' audits infrastructure as code). */
 export const TOOLCHAIN_CHECKS = ['test', 'typecheck', 'lint', 'build'] as const;
 export type ToolchainCheck = (typeof TOOLCHAIN_CHECKS)[number];
 

@@ -112,7 +112,7 @@ From source, use `node <path-to-hexacore_agent>/dist/cli/mcp_launcher.js` as the
 | `resume_session` | Briefing: unfinished plans, last QA per check, recent ADRs, last handoff, recent checkpoints, detected stacks. Call first. With `agent`, the handoffs addressed to that agent come first (`handoffsForYou`). |
 | `search_knowledge_base(query, topK?)` | Rule retrieval across bundled rules, project rules and ADRs (English/Spanish). |
 | `execute_scaffolding(stack, sliceName, layer?, targetDir?, dryRun?, overwrite?, includeTests?)` | Generate a slice. Refuses to overwrite unless `overwrite: true`; `dryRun` returns planned files with content. |
-| `run_quality_assurance(stack, checks?, scope?, cwd?, target?)` | `test`, `typecheck`, `lint`, `build`, `ui`. Structured results; missing tools are `skipped` (never `passed`). Streams progress. `ui` audits `target` (a prototype, an `.html` file or a `http://localhost` URL) and attaches screenshots when Playwright is installed. |
+| `run_quality_assurance(stack, checks?, scope?, cwd?, target?)` | `test`, `typecheck`, `lint`, `build`, `ui`, `security`. Structured results; missing tools are `skipped` (never `passed`). Streams progress. `ui` audits `target` (a prototype, an `.html` file or a `http://localhost` URL) and attaches screenshots when Playwright is installed. `security` audits infrastructure as code with Checkov (or Trivy) in `cwd`, default the workspace root, whatever the stack. |
 | `check_architecture(path?, strict?)` | Audit coupling, layer direction and file size. `strict` fails on warnings too. |
 | `orchestrate_task(description, targetStack, slices? \| sliceName, targetDir?, overwrite?, qaChecks?, autoFix?)` | Persisted plan: rules → scaffold each slice → architecture → QA (+ auto-fix). Returns `nextActions`. |
 | `resume_plan(planId, autoFix?)` | Continue a plan from its first unfinished step. |
@@ -131,7 +131,7 @@ From source, use `node <path-to-hexacore_agent>/dist/cli/mcp_launcher.js` as the
 | `forget_preference(id? \| observed? \| all?)` | Forget one preference, the observed habits, or everything. |
 | `create_prototype(name, html? \| edits?, files?, basedOn?, target?, note?)` | Save a new version of an HTML prototype in `.hexagen/prototypes/<name>/` (a checkpoint). Returns the local preview URL and the static UI findings. |
 | `list_prototypes()` | Prototypes, their versions, intended targets, promotions and preview URLs. |
-| `export_agents(roles?, serverName?, overwrite?)` | Write the dev, qa and e2e roles as Claude Code subagents in `.claude/agents/hexacore-<role>.md` (a checkpoint). Hand-edited files are kept unless `overwrite`. |
+| `export_agents(roles?, serverName?, overwrite?)` | Write the dev, qa, e2e and security roles as Claude Code subagents in `.claude/agents/hexacore-<role>.md` (a checkpoint). Hand-edited files are kept unless `overwrite`. |
 | `promote_prototype(name, target, version?, overwrite?)` | Copy a version to an `.html` target through a checkpoint and audit it there; for any other target, return the design tokens, the markup and the steps to port it. |
 
 Every tool also accepts `agent` (e.g. `"qa"`): checkpoints, rollbacks, QA runs and handoffs made by the call are attributed to it. `HEXACORE_AGENT` is the default for a whole process.
@@ -162,6 +162,7 @@ npm start -- share-lessons --workspace ../my_app
 npm start -- prototype landing ./draft.html --note "first draft" --workspace ../my_app
 npm start -- prototypes --workspace ../my_app
 npm start -- ui landing --workspace ../my_app          # or: ui docs/index.html | ui http://localhost:5173
+npm start -- security infra --workspace ../my_app      # IaC audit with Checkov or Trivy (default: whole workspace)
 npm start -- preview --open --workspace ../my_app      # serves .hexagen/prototypes until Ctrl+C
 npm start -- promote landing docs/index.html --overwrite --workspace ../my_app
 npm start -- watch --checks typecheck,test --notify console,voice --lang es --workspace ../my_app
@@ -289,6 +290,7 @@ Commit `.hexagen/state.json` if you want plans, ADR index and handoffs shared wi
 - **Watch mode never speaks.** `voice` needs a text-to-speech voice: on Windows any SAPI voice (Settings › Time & language › Speech), on Linux `spd-say`. The terminal shows `! voice notification failed` when it is missing.
 - **`listen` hears nothing or the wrong words.** Run `hexacore voice setup` and check that the first microphone listed is the one you use (or set `HEXACORE_MIC`). For better accuracy use `--model small` (466 MB). Say the command after the `●` appears.
 - **Rollback reports conflicts.** Someone edited those files after HexaCore wrote them. Nothing was changed. Review, then `force: true` if you really want the old content back.
+- **The `security` check is skipped.** Either no scanner is installed (`pip install checkov`, or Trivy from https://trivy.dev) or no infrastructure code was found where it ran; pass `cwd` to point it at your `infra/` folder. A file the scanner cannot parse is reported as a failure, because it was not audited.
 - **The `ui` check says "Browser checks need Playwright".** Run `npm i -D playwright && npx playwright install chromium` in the project. Until then only the static rules run.
 - **The preview URL doesn't open.** Another program may hold the port: HexaCore moves to the next free one, so use the URL the tool returns. With `HEXACORE_PREVIEW=off`, open `.hexagen/prototypes/<name>/index.html` instead.
 - **"Circuit breaker is OPEN".** The toolchain itself failed repeatedly (crashes or timeouts). Fix the environment; it retries automatically after 30 seconds.

@@ -14,6 +14,7 @@ export class SecuritySandboxGuard {
   /**
    * Base executables HexaCore is ever allowed to spawn: test runners, compilers/linters and the
    * package managers it invokes them through. `python` is here only for `python -m pytest|mypy|ruff|compileall`.
+   * `checkov` and `trivy` are the infrastructure-as-code scanners of the 'security' check.
    */
   private static readonly ALLOWED_COMMANDS = new Set([
     'mix',
@@ -29,6 +30,8 @@ export class SecuritySandboxGuard {
     'flutter',
     'bundle',
     'node',
+    'checkov',
+    'trivy',
   ]);
 
   static validatePath(targetPath: string, allowedRootDir: string = process.cwd()): Result<string, Error> {

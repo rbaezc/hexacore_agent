@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.9.0] - 2026-12-21
+
+### Added
+
+- **`security` check** (ADR 6): `run_quality_assurance` with `checks: ["security"]` (CLI: `hexacore security [dir]`) audits infrastructure as code with Checkov, or Trivy when Checkov is not installed: Terraform, CloudFormation/SAM, Kubernetes, Helm and Dockerfiles, including IAM wildcards and privilege escalation, public buckets, open security groups and missing encryption. Findings carry file, line, resource, rule id and the fix. It runs in `cwd` or the workspace root, whatever the stack. No scanner, or nothing to audit, is `skipped`; a file the scanner cannot parse fails the check. Inline suppressions with a reason are respected and counted as skipped.
+- **`hexacore-security` agent role**: `export_agents` also writes `.claude/agents/hexacore-security.md`, which runs the security check, fixes infrastructure code with least privilege, records accepted risks as decisions and hands application changes to dev. It only reads the repository.
+- **Bundled security conventions** (`docs/rules/security_conventions.md`): least-privilege IAM, private by default, encryption, secrets and audit trail; Spanish queries such as "permisos IAM" or "cifrado" find them too.
+
 ## [3.8.0] - 2026-11-29
 
 ### Added

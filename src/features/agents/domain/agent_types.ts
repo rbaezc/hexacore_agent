@@ -1,4 +1,4 @@
-export const AGENT_ROLES = ['dev', 'qa', 'e2e'] as const;
+export const AGENT_ROLES = ['dev', 'qa', 'e2e', 'security'] as const;
 export type AgentRole = (typeof AGENT_ROLES)[number];
 
 /** One HexaCore agent role, exported as a Claude Code subagent (.claude/agents/hexacore-<role>.md). */
