@@ -4,14 +4,14 @@ import { attachImages, attachedImages } from '../../../../shared/domain/attachme
 import type { HexaCoreServices } from '../../../../composition_root.js';
 import { SupportedStack } from '../../../../shared/domain/stack.js';
 import { buildBriefing } from '../../../state_management/index.js';
-import { QACheck, QAResult } from '../../../quality_assurance/index.js';
+import { QA_CHECKS, QACheck, QAResult } from '../../../quality_assurance/index.js';
 import { LearningSummary, ObservationReport } from '../../../learning/index.js';
 import { UserProfile } from '../../../user_profile/index.js';
 import { ToolDefinition } from '../../domain/mcp_types.js';
 import { currentAgent } from '../../../../shared/infrastructure/agent_context.js';
 
 export const stackEnum = (stacks: readonly SupportedStack[]) => z.enum(stacks as [SupportedStack, ...SupportedStack[]]);
-const checkEnum = z.enum(['test', 'typecheck', 'lint', 'build', 'ui']);
+const checkEnum = z.enum(QA_CHECKS);
 const layerEnum = z.enum(['domain', 'application', 'infrastructure', 'presentation', 'full']);
 
 /** Session, knowledge, scaffolding, QA and architecture tools. */
@@ -90,8 +90,10 @@ export function coreTools(s: HexaCoreServices): ToolDefinition[] {
       name: 'run_quality_assurance',
       title: 'Run quality checks',
       description:
-        "Runs the stack's native tools and returns structured results (counts, failing tests with file/line, diagnostics). checks: test (default), typecheck, lint, build, ui. Checks whose tool isn't installed are reported as skipped, never as passed. " +
-        'ui audits a page instead of code (target: a prototype name, an .html file or a http://localhost dev server): static rules always, plus phone/desktop and light/dark rendering with screenshots when Playwright is installed.',
+        "Runs the stack's native tools and returns structured results (counts, failing tests with file/line, diagnostics). checks: test (default), typecheck, lint, build, ui, security. Checks whose tool isn't installed are reported as skipped, never as passed. " +
+        'ui audits a page instead of code (target: a prototype name, an .html file or a http://localhost dev server): static rules always, plus phone/desktop and light/dark rendering with screenshots when Playwright is installed. ' +
+        'security audits infrastructure as code (Terraform, CloudFormation, Kubernetes, Dockerfiles; IAM wildcards, public buckets, open security groups, missing encryption…) with Checkov, or Trivy when Checkov is not installed. It runs in cwd if given, otherwise the workspace root, whatever the stack. ' +
+        'Accept a risk with an inline suppression and a reason (#checkov:skip=CKV_AWS_20:reason or #trivy:ignore:AWS-0086), never by deleting the resource\'s protection.',
       schema: (stacks) =>
         z.object({
           stack: stackEnum(stacks),
@@ -108,8 +110,11 @@ export function coreTools(s: HexaCoreServices): ToolDefinition[] {
         // The ui check runs in the audited page's directory, so learning compares that page before and after a fix.
         const uiTarget = checks.includes('ui') ? await s.prototypes.store.resolveTarget(args.target) : undefined;
         if (uiTarget?.isFailure) return fail(uiTarget.error);
+        // Infrastructure often lives outside the application folder (infra/, deploy/), so security defaults to the root.
+        const securityCwd = args.cwd ? cwd.value : s.workspace.root;
         const runs = [
-          { cwd: cwd.value, checks: checks.filter((c) => c !== 'ui'), scope: args.scope },
+          { cwd: cwd.value, checks: checks.filter((c) => c !== 'ui' && c !== 'security'), scope: args.scope },
+          ...(checks.includes('security') ? [{ cwd: securityCwd, checks: ['security' as QACheck], scope: undefined }] : []),
           ...(uiTarget?.isSuccess ? [{ cwd: uiTarget.value.cwd, checks: ['ui' as QACheck], scope: args.target ?? uiTarget.value.label }] : []),
         ].filter((r) => r.checks.length);
 

@@ -51,7 +51,7 @@ describe('AgentExporter', () => {
     const res = await exporter.export();
     expect(res.isSuccess).toBe(true);
     if (!res.isSuccess) return;
-    expect(res.value.exported.map((e) => e.file)).toEqual(['.claude/agents/hexacore-dev.md', '.claude/agents/hexacore-qa.md', '.claude/agents/hexacore-e2e.md']);
+    expect(res.value.exported.map((e) => e.file)).toEqual(['.claude/agents/hexacore-dev.md', '.claude/agents/hexacore-qa.md', '.claude/agents/hexacore-e2e.md', '.claude/agents/hexacore-security.md']);
     expect(await fs.readFile(agentFile('hexacore-dev'))).toContain(GENERATED_MARK);
 
     await journal.rollback(res.value.checkpointId!);

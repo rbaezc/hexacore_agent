@@ -84,6 +84,28 @@ Check the app the way a user meets it, and report precisely what breaks.
 4. You do not change source code: hand failures to qa (or to dev when a feature is missing).
 ${protocol('e2e', '"qa" for failures to fix, "dev" for missing features')}`,
   },
+  security: {
+    role: 'security',
+    name: 'hexacore-security',
+    description:
+      'HexaCore security agent. Use proactively for security audits of infrastructure as code (Terraform, CloudFormation, CDK, Kubernetes, Dockerfiles) and IAM audits of the policies in the repository: least privilege, public exposure, encryption, secrets.',
+    hexacoreTools: [...SHARED, 'run_quality_assurance', 'record_decision', 'record_lesson', 'rate_lesson', 'review_lessons', 'rollback_changes'],
+    clientTools: ['Read', 'Edit', 'Grep', 'Glob', 'Bash'],
+    instructions: `You are the security agent of a team coordinated through HexaCore.
+
+## Your job
+
+Find and fix security problems in the infrastructure defined in this repository, starting with IAM.
+
+1. Search the rules first (\`search_knowledge_base\`, e.g. "IAM least privilege") and respect them.
+2. Run \`run_quality_assurance\` with \`checks: ["security"]\` (pass \`cwd\` to audit one folder, e.g. "infra"). If it is skipped because no scanner is installed, say so in your handoff with the install hint; never report it as passed.
+3. Triage the findings: IAM first (wildcard actions or resources, privilege escalation, admin rights on workloads), then public exposure (buckets, security groups open to 0.0.0.0/0, public endpoints), then encryption, logging and secrets in code.
+4. Fix the cause in the infrastructure code with least privilege: name the actions and resources a workload needs instead of "*". Do not delete a protection to silence a finding.
+5. When a risk is accepted on purpose, suppress that one finding inline with its reason (\`#checkov:skip=<ID>:<reason>\` or \`#trivy:ignore:<ID>\`) and record the trade-off with \`record_decision\`.
+6. Re-run the check until it is green; when it goes from red to green, keep what you learned with \`record_lesson\`.
+7. You only read the repository: never run commands against a live cloud account, and never put credentials, account ids or ARNs in lessons or handoffs. Application code changes go to dev.
+${protocol('security', '"dev" for application changes, "qa" to verify that nothing else broke')}`,
+  },
 };
 
 export function isAgentRole(value: string): value is AgentRole {

@@ -22,7 +22,8 @@ An MCP server (and CLI) for Claude Code, Cursor and any MCP client. It gives the
 - **Learn** — a failure that goes green becomes a lesson, and a lesson earns credit only when the actual fix matches it. Proven lessons become Claude Code skills and travel to your other projects.
 - **Start right** — rule search (English and Spanish) over bundled conventions, your rules and ADRs; scaffolds vertical slices adapted to the host project.
 - **Prototype UI** — versioned HTML prototypes with live preview, a `ui` check rendered on phone/desktop in light/dark, then promotion into the project.
-- **Work as a team** — dev, qa and e2e agent roles as Claude Code subagents: start one when you want, or let Claude call it when a task matches; they hand work to each other and `hexacore activity` shows who did what.
+- **Secure the infrastructure** — a `security` check audits the infrastructure as code in the repo (Terraform, CloudFormation, Kubernetes, Dockerfiles) with Checkov or Trivy: IAM wildcards and privilege escalation, public buckets, open security groups, missing encryption.
+- **Work as a team** — dev, qa, e2e and security agent roles as Claude Code subagents: start one when you want, or let Claude call it when a task matches; they hand work to each other and `hexacore activity` shows who did what.
 - **Speak up** — watch mode re-runs checks on save and alerts (terminal, desktop, voice) only when something breaks or is fixed; offline voice commands ("is anything broken?", "undo the last change").
 
 ## Quick start
@@ -93,6 +94,18 @@ Design a page or screen before building it, with the same guarantees as code: ve
 
 The `/prototype_ui` prompt runs the whole flow, and `search_knowledge_base "ui conventions"` returns the UI rules HexaCore checks against. `HEXACORE_PREVIEW=off` disables the preview server; `HEXACORE_PREVIEW_PORT` changes its port (default 4173).
 
+## Security audits of infrastructure as code
+
+```bash
+hexacore security            # audit the whole workspace
+hexacore security infra      # audit one folder
+```
+
+- **What it checks**: `run_quality_assurance` with `checks: ["security"]` runs [Checkov](https://www.checkov.io/) (`pip install checkov`), or [Trivy](https://trivy.dev) when Checkov is not installed, over Terraform, CloudFormation/SAM, Kubernetes, Helm and Dockerfiles. Each finding comes back with its file, line, resource, rule id and how to fix it. Checkov is recommended for IAM audits: it covers wildcard actions and resources, privilege escalation and unconstrained write access, which Trivy does not always catch.
+- **Where**: the workspace root by default, since infrastructure often lives outside the app folder; `cwd` (or `hexacore security <dir>`) narrows it. With no scanner installed, or no infrastructure code found, the check is `skipped`, never `passed`.
+- **Accepted risks**: suppress one finding inline with its reason (`#checkov:skip=CKV_AWS_18:reason`, `#trivy:ignore:AWS-0089`) and record the decision; the scanners' own config files apply too.
+- **Rules first**: `search_knowledge_base "IAM least privilege"` returns the bundled [security conventions](docs/rules/security_conventions.md), and the `hexacore-security` role runs the audit, fixes the infrastructure code and hands application changes to dev. It only reads the repository: live AWS accounts are not audited ([ADR 6](docs/adr/0006-hexacore-3-9-security-check-for-infrastructure-as-code-and-a.md)).
+
 ## Watch mode and voice
 
 ```bash
@@ -108,12 +121,12 @@ hexacore listen --lang es       # Enter to talk, Enter to stop (or type the comm
 ## Agent roles
 
 ```bash
-hexacore agents export          # .claude/agents/hexacore-dev.md, hexacore-qa.md, hexacore-e2e.md
+hexacore agents export          # .claude/agents/hexacore-dev.md, hexacore-qa.md, hexacore-e2e.md, hexacore-security.md
 hexacore activity               # live feed for a side pane: who wrote, checked, rolled back or handed off what
 hexacore watch --dispatch qa    # when a check breaks, open a qa agent in a new pane with the failure loaded
 ```
 
-- **Roles**: `hexacore-dev` designs, scaffolds and implements; `hexacore-qa` runs the real checks, fixes failures (never by weakening tests) and records lessons; `hexacore-e2e` checks the running app and the UI and reports what breaks. Each gets only the tools of its role: qa can't scaffold, e2e can't edit source.
+- **Roles**: `hexacore-dev` designs, scaffolds and implements; `hexacore-qa` runs the real checks, fixes failures (never by weakening tests) and records lessons; `hexacore-e2e` checks the running app and the UI and reports what breaks; `hexacore-security` audits infrastructure as code and IAM policies and fixes them with least privilege. Each gets only the tools of its role: qa and security can't scaffold, e2e can't edit source.
 - **On demand or on their own**: ask for one ("use hexacore-qa to …") or run it in its own terminal pane (Herdr, tmux…); Claude Code also delegates to a role by itself when a task matches its description. `--server` sets the name HexaCore is registered under (default `hexacore-agent`); files you edited by hand are kept unless `--overwrite`.
 - **Who did what**: every tool takes an optional `agent`, and `HEXACORE_AGENT` sets it for a whole process (one pane per agent). Checkpoints, rollbacks, QA runs and handoffs record it.
 - **Handoffs**: `record_handoff` with `to: "qa"` hands the work over; the qa agent's `resume_session` lists the handoffs addressed to it first.
@@ -180,7 +193,7 @@ npx tsx src/cli/hexacore_cli.ts arch src --strict   # self-audit, warnings fail 
 - `.hexagen/rules/*.md` — your own rules; they rank above the bundled ones. Rules you already keep elsewhere (e.g. `docs/skills/`) are searched in place when `hexacore.json` lists their folders: `{ "knowledge": ["docs/skills"] }`.
 - `.hexagen/skills/*.md` and `.hexagen/learning.json` — learned lessons and their track record (commit them to share what the project has learned).
 - `.claude/skills/hexacore-*/` — lessons exported as Claude Code skills, when you ask for them.
-- `.claude/agents/hexacore-*.md` — the dev, qa and e2e roles as Claude Code subagents, when you export them (commit them to share the roles).
+- `.claude/agents/hexacore-*.md` — the dev, qa, e2e and security roles as Claude Code subagents, when you export them (commit them to share the roles).
 - `.hexagen/*.lock` — short-lived locks while a state file is being written; a leftover one from a crashed process is taken over automatically.
 - `hexacore.json` — optional project config, e.g. `{ "architecture": { "compositionSlices": ["orchestrator"] } }`: slices that exist to coordinate others (orchestrators, API or tool layers) may use their public modules without warnings; reaching their internals is still an error. Projects with their own vertical-slice convention (other folders, other layers, e.g. a .NET modular monolith where modules only share `Contracts`) describe it with `layout`, `namespaces`, `layers` (`public`, `dependsOn`), `ignore` and `maxFileLines`, and `check_architecture` audits their rules instead (see the manual).
 - `.hexagen/profile.json` and `~/.hexacore/profile.json` — preferences for this project and for you, and your observed habits.

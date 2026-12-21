@@ -6,6 +6,7 @@ import { parseFlutterJson, parseGoTestJson, parseJestLikeJson, parseRspecJson } 
 import { mergeReports, parseJUnitXml, parseTrx } from './parsers/xml_reporters.js';
 import { parseCargoTest, parseMixTest } from './parsers/text_reporters.js';
 import { parseEslintJson, parseMixFormat } from './parsers/lint_reporters.js';
+import { securityPlan } from './security_check.js';
 
 export interface Executable {
   cmd: string;
@@ -22,6 +23,7 @@ export interface CheckInvocation {
   parse?: (output: string, reportContents: string[]) => ParsedReport | undefined;
   /** Output that means "the tool isn't installed in this project" even though the launcher was found. */
   missingToolPattern?: RegExp;
+  installHint?: string; // how to install the tool, added to the skip reason when no candidate is installed
 }
 
 export type CheckPlan = { invocation: CheckInvocation } | { skip: string };
@@ -39,6 +41,7 @@ export class CheckCatalog {
   constructor(private readonly fileSystem: IFileSystem) {}
 
   async plan(stack: SupportedStack, check: QACheck, cwd: string, scope: string[], reportDir: string): Promise<CheckPlan> {
+    if (check === 'security') return securityPlan(reportDir);
     const probe = this.probe(cwd);
     switch (stack) {
       case 'node':

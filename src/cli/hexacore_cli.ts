@@ -32,8 +32,9 @@ const USAGE = `Usage: hexacore <command> [args] [--workspace <dir>]
   state                                   Session briefing (.hexagen/state.json)
   rag <query…>                            Search architecture rules
   scaffold <stack> <name> [--targetDir d] [--layer l] [--dryRun] [--overwrite] [--noTests]
-  qa <stack> [--checks test,typecheck,lint,build,ui] [--scope s] [--cwd d] [--target t]
+  qa <stack> [--checks test,typecheck,lint,build,ui,security] [--scope s] [--cwd d] [--target t]
   ui [target]                             UI check of a prototype, an .html file or a localhost URL
+  security [dir]                          Audit infrastructure as code with Checkov or Trivy (default: workspace root)
   arch [path] [--strict]                  Architecture audit (--strict: warnings fail too)
   orchestrate <stack> <slice[,slice…]> [--description text] [--targetDir d] [--checks …]
   resume <planId>                         Continue a persisted plan
@@ -81,6 +82,9 @@ function toToolCall(command: string, args: string[], flags: Record<string, strin
     case 'ui':
       // The stack only labels the result; it is filled in from the workspace before the call.
       return { tool: 'run_quality_assurance', input: { checks: ['ui'], target: args[0] } };
+    case 'security':
+      // Like ui, the stack only labels the result.
+      return { tool: 'run_quality_assurance', input: { checks: ['security'], cwd: args[0] } };
     case 'prototype':
       return { tool: 'create_prototype', input: { name: args[0], html: args[1] ? readFileSync(args[1], 'utf-8') : undefined, note: str(flags.note), target: str(flags.target) } };
     case 'prototypes':
